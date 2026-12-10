@@ -1,0 +1,1 @@
+Built a reproducible F1 tyre-degradation pipeline on OpenF1 race data (2023–2025): joined 77,373 laps across 70 Grands Prix to real stint/compound records, engineered tyre age at lap start, modelled 53,514 clean laps, and used a temporal split (train 2023–2024, test 2025) where the selected ridge model achieved 0.360s MAE versus 0.828s for a compound/age-median baseline.
