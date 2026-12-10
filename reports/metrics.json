@@ -1,0 +1,133 @@
+{
+  "data_quality": {
+    "ambiguous_stint_laps_dropped": 2,
+    "duplicate_lap_keys_dropped": 0,
+    "eligible_laps": 63411,
+    "invalid_stints_dropped": 37,
+    "laps_excluded_basic_filters": 13095,
+    "laps_excluded_extreme_target_delta": 335,
+    "laps_excluded_implausible_reference_pace": 42,
+    "laps_excluded_session_outlier_filter": 567,
+    "laps_flagged_neutralised": 4580,
+    "laps_without_stint_dropped": 172,
+    "model_circuits": 24,
+    "model_compound_counts": {
+      "HARD": 28723,
+      "MEDIUM": 19460,
+      "SOFT": 5331
+    },
+    "model_drivers": 32,
+    "model_races": 69,
+    "model_rows": 53514,
+    "model_years": [
+      2023,
+      2024,
+      2025
+    ],
+    "raw_laps": 77373,
+    "raw_race_control_rows": 6286,
+    "raw_sessions": 70,
+    "raw_stints": 3977,
+    "raw_weather_rows": 11069
+  },
+  "data_source": "OpenF1 API (https://api.openf1.org/v1)",
+  "model": {
+    "features": [
+      "tyre_age_at_lap_start",
+      "tyre_age_at_lap_start_sq",
+      "lap_number",
+      "stint_number",
+      "stint_lap_index",
+      "previous_lap_delta_seconds",
+      "rolling_3_lap_median_delta_seconds",
+      "air_temperature",
+      "track_temperature",
+      "humidity",
+      "rainfall",
+      "wind_speed",
+      "compound",
+      "circuit_short_name",
+      "driver_number"
+    ],
+    "selected_model": "ridge",
+    "selected_model_by_compound": [
+      {
+        "compound": "HARD",
+        "mae_seconds": 0.37482484135208405,
+        "mean_error_seconds": 0.02116366855553956,
+        "rows": 8556
+      },
+      {
+        "compound": "MEDIUM",
+        "mae_seconds": 0.3408166885281556,
+        "mean_error_seconds": 0.035553413643700425,
+        "rows": 7682
+      },
+      {
+        "compound": "SOFT",
+        "mae_seconds": 0.3704216077469873,
+        "mean_error_seconds": -0.027122545291314578,
+        "rows": 2162
+      }
+    ],
+    "selection_rule": "lowest validation MAE, then refit on all pre-test seasons",
+    "target": "lap_time_delta_seconds",
+    "test_metrics": {
+      "compound_age_median": {
+        "mae_seconds": 0.8279775271739129,
+        "r2": -0.04507832092123487,
+        "rmse_seconds": 1.1522351670691962
+      },
+      "hist_gradient_boosting": {
+        "mae_seconds": 0.3564354796069469,
+        "r2": 0.7522740241907933,
+        "rmse_seconds": 0.5609865908972106
+      },
+      "persistence": {
+        "mae_seconds": 0.36264206521739123,
+        "r2": 0.7081946273951845,
+        "rmse_seconds": 0.6088542592622138
+      },
+      "ridge": {
+        "mae_seconds": 0.3601090575994951,
+        "r2": 0.7483621509602186,
+        "rmse_seconds": 0.5653985479260831
+      }
+    },
+    "test_rows": 18400,
+    "test_year": 2025,
+    "train_rows": 35114,
+    "train_years": [
+      2023,
+      2024
+    ],
+    "validation_metrics": {
+      "compound_age_median": {
+        "mae_seconds": 0.8413976408548433,
+        "r2": 0.06489351635512142,
+        "rmse_seconds": 1.1779816534510767
+      },
+      "hist_gradient_boosting": {
+        "mae_seconds": 0.39670747669117046,
+        "r2": 0.7311837961626271,
+        "rmse_seconds": 0.6315906822910201
+      },
+      "persistence": {
+        "mae_seconds": 0.40541854010546763,
+        "r2": 0.6741632371804902,
+        "rmse_seconds": 0.6953573245249302
+      },
+      "ridge": {
+        "mae_seconds": 0.39294359219249053,
+        "r2": 0.7393297091963839,
+        "rmse_seconds": 0.6219475489908404
+      }
+    },
+    "validation_year": 2024
+  },
+  "seasons_requested": [
+    2023,
+    2024,
+    2025
+  ]
+}

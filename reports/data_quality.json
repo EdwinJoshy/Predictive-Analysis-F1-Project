@@ -1,0 +1,31 @@
+{
+  "ambiguous_stint_laps_dropped": 2,
+  "duplicate_lap_keys_dropped": 0,
+  "eligible_laps": 63411,
+  "invalid_stints_dropped": 37,
+  "laps_excluded_basic_filters": 13095,
+  "laps_excluded_extreme_target_delta": 335,
+  "laps_excluded_implausible_reference_pace": 42,
+  "laps_excluded_session_outlier_filter": 567,
+  "laps_flagged_neutralised": 4580,
+  "laps_without_stint_dropped": 172,
+  "model_circuits": 24,
+  "model_compound_counts": {
+    "HARD": 28723,
+    "MEDIUM": 19460,
+    "SOFT": 5331
+  },
+  "model_drivers": 32,
+  "model_races": 69,
+  "model_rows": 53514,
+  "model_years": [
+    2023,
+    2024,
+    2025
+  ],
+  "raw_laps": 77373,
+  "raw_race_control_rows": 6286,
+  "raw_sessions": 70,
+  "raw_stints": 3977,
+  "raw_weather_rows": 11069
+}

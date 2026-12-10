@@ -1,63 +1,148 @@
-# 🏎 **Predictive Tyre Strategy Analysis for Formula 1 & Sim Racers**
+# F1 Tyre Degradation Modelling
 
-*A data-driven project built for the motorsport community—empowering sim racers, engineers, and F1 fans with actionable tyre insights derived from real Formula 1 data (sourced from Kaggle). The project leverages Python for preprocessing and Power BI for advanced race visualizations.*
+A reproducible Python pipeline that models Formula 1 lap-pace degradation from
+real OpenF1 race, stint, compound and weather data.
 
----
+The project predicts how much slower or faster a lap is than the median of the
+first three eligible laps in the same driver stint. It deliberately does not
+claim to be a full pit-strategy optimiser.
 
-### **Project Objective**
+## Why this version exists
 
-To optimize **tyre strategy decisions** by analyzing real-world F1 telemetry, pit data, and stint evolution. This project uncovers how tyre compounds behave over race stints, how lap times evolve, and when pit stops make strategic sense.
-**Target Users**: Sim racing strategists, race engineers, motorsport analysts, and fans.
+The earlier version used a Kaggle/Ergast-style archive that did not contain tyre
+compound labels. Compound was incorrectly inferred from lap number, and tyre
+age was calculated as the difference between consecutive lap numbers. Those
+fields could not support the project's claims.
 
----
+This rebuild removes that approach:
 
-### **Datasets Used**
+- compound comes from the actual OpenF1 stint record;
+- tyre age is calculated from the stint start and the tyre's age at stint start;
+- ambiguous stint matches are dropped instead of guessed;
+- model selection and final testing use different seasons;
+- every reported count and metric is generated into `reports/metrics.json`.
 
-| Dataset                        | Description                                                                         |
-| ------------------------------ | ----------------------------------------------------------------------------------- |
-| `lap_times_processed.csv`      | Cleaned lap-by-lap data enriched with compound type and pit indicators              |
-| `tyre_degradation_summary.csv` | Driver stint summaries including degradation rates, fastest laps, and stint lengths |
+## Data and scope
 
----
+- Source: [OpenF1 API](https://openf1.org/)
+- Default scope: Formula 1 race sessions from **2023-2025**
+- Inputs: sessions, laps, stints, weather and race-control messages
+- Dry compounds only: soft, medium and hard
+- Raw responses are cached under `data/raw/openf1/` and excluded from Git
 
-Here’s the updated **section to add to your `README.md`** file, showing the execution order and purpose of each script:
+OpenF1 coverage starts in 2023. This project therefore makes no claim about
+2009-2022 races, historical driver counts, or hundreds of thousands of laps.
 
----
+## Method
 
-## Script Execution Order
+1. Download and cache OpenF1 race sessions, laps, stints, weather and
+   race-control messages.
+2. Expand each stint to one row per lap and join laps on
+   `(session_key, driver_number, lap_number)`.
+3. Calculate tyre age at lap start:
 
-The following scripts should be run in order:
+   ```text
+   tyre_age_at_lap_start
+       = tyre_age_at_start + lap_number - stint_lap_start
+   ```
 
-1. **`data_ingestion.py`**
-   → Ingests raw data csvs from Kaggle dataset.
+   A brand-new tyre has age 0 at the start of its first lap.
+4. Exclude lap 1, pit-in laps, pit-out laps, non-dry compounds, rainfall laps,
+   laps overlapping safety-car/VSC/red-flag neutralisation, and laps more than
+   10% slower than the session median. Stints with an implausible reference pace
+   and target deltas beyond ±5 seconds are also excluded as non-representative.
+5. For each stint, calculate reference pace from its first three eligible laps.
+6. Model later laps only:
 
-   **Output:** `data/raw_kaggle/`
+   ```text
+   target = lap_duration - stint_reference_pace
+   ```
 
-3. **`data_preprocessing.py`**
-   →  Cleans the raw data and performs feature engineering (lap time data, extracting tyre compound info, pit indicators, and stint details).
+7. Compare four candidates:
+   - compound/tyre-age median baseline;
+   - previous-lap persistence baseline;
+   - ridge regression;
+   - histogram gradient boosting.
+8. Select the candidate with the lowest 2024 validation MAE, refit it on
+   2023-2024, and evaluate it once on 2025.
 
-   **Outputs:**
+Features include tyre age and its square, compound, lap and stint position,
+previous-lap and rolling three-lap pace delta, circuit, driver number, air and
+track temperature, humidity, rainfall and wind speed. The lag features use only
+laps already completed in the same stint. See [`MODEL_CARD.md`](MODEL_CARD.md)
+for limitations.
 
-   * `lap_times_processed.csv`: Cleaned lap-by-lap dataset
-   * `tyre_degradation_summary.csv`: Summary of tyre degradation across stints
+## Verified results
 
-5. **`average_lap_data_processing.py`**
-   →  Aggregates the cleaned data to compute lap counts and average lap time per tyre compound stint (per driver and race)
+The checked-in report files are generated by the pipeline:
 
-   **Output:** `average_laptime_compoundwise.csv` (for Power BI visuals)
+- 77,373 raw laps across 70 Grands Prix
+- 53,514 clean modelling laps across 69 races, 24 circuits and 32 drivers
+- validation: 2024; final test: 2025 (18,400 laps)
+- selected model: ridge regression, chosen by 2024 validation MAE
+- 2025 MAE: **0.360 seconds**
+- compound/tyre-age median baseline MAE: **0.828 seconds**
+- previous-lap persistence baseline MAE: **0.363 seconds**
 
----
+The full counts and metrics are recorded in
+[`reports/metrics.json`](reports/metrics.json), with the exact resume-safe
+wording in [`reports/resume_bullet.txt`](reports/resume_bullet.txt).
 
-### **Tech Stack & Tools**
+Generated outputs:
 
-* **Python**: `pandas` (data manipulation), `numpy` (numerical operations), `os` (file path handling)
-* **IDE/Platform**: Visual Studio Code
-* **Data Visualizations**: Power BI
-* **Data Handling**: CSV files
-* **Data Source**: [Kaggle Formula 1 Dataset (1950–2020)](https://www.kaggle.com/datasets/rohanrao/formula-1-world-championship-1950-2020)
+- `reports/metrics.json` - data counts, split, validation and test metrics
+- `reports/data_quality.json` - exclusions and modelling-frame counts
+- `reports/test_predictions.csv` - 2025 predictions and errors
+- `reports/feature_importance.csv` - permutation importance on a test sample
+- `reports/degradation_by_compound.csv` - observed pace delta by compound/age
+- `reports/degradation_by_compound.svg` - chart of the observed curve
 
-<img width="2364" height="1356" alt="TyreStratDash-1" src="https://github.com/user-attachments/assets/1c42b345-04cb-4075-b2d8-2a724e6db288" />
+The observed curve is descriptive, not causal: fuel burn, traffic, track
+evolution and driver management also change lap pace during a stint.
 
+## Run it
 
+Python 3.10 or newer is required.
 
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+PYTHONPATH=src python -m f1_tyre.pipeline --seasons 2023 2024 2025
+```
 
+On Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+$env:PYTHONPATH = "src"
+python -m f1_tyre.pipeline --seasons 2023 2024 2025
+```
+
+The first run downloads and caches OpenF1 responses. Later runs reuse the cache.
+
+## Tests
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+The tests cover real compound preservation, tyre-age arithmetic, pit-lap
+exclusion, ambiguous-stint handling, temporal splitting and baseline fallback
+behaviour. They do not require network access.
+
+## Repository layout
+
+```text
+src/f1_tyre/
+  openf1.py    Cached OpenF1 client with bounded retries
+  features.py  Stint join, cleaning, tyre age and target construction
+  model.py     Temporal selection, baselines, models and metrics
+  pipeline.py  Command-line orchestration and report generation
+tests/         Network-free unit tests
+reports/       Generated metrics, predictions and chart
+data/          Local raw cache and processed table (not committed)
+```
